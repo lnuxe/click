@@ -24,6 +24,10 @@ Unreleased
   argument raises a `TypeError` when parsing, since its default could never be
   used. Use an option instead. {pr}`3924`
 
+- An option that reads its value from {attr}`Context.auto_envvar_prefix` names the
+  derived variable in its error hint, as it already did in the help page. An
+  omitted `--foo` now reports `(env var: 'MYAPP_FOO')` instead of nothing.
+  {issue}`3914`
 - Drop support for Python 3.10. {pr}`3920` {pr}`3921`
 
 - Remove deprecated classes and functions: {pr}`3929`
