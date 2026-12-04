@@ -1179,6 +1179,34 @@ def test_missing_envvar(runner):
     assert result.exit_code == 2
     assert "Error: Missing option '--foo'." in result.output
 
+def test_missing_envvar_from_auto_envvar_prefix(runner):
+    """An option that only reads ``auto_envvar_prefix`` names the derived variable."""
+    cli = click.Command(
+        "cli", params=[click.Option(["--foo"], show_envvar=True, required=True)]
+    )
+    result = runner.invoke(cli, auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo' (env var: 'MYAPP_FOO')." in result.output
+
+    # Without ``show_envvar`` the hint stays silent, as it does for an explicit
+    # ``envvar``.
+    cli = click.Command("cli", params=[click.Option(["--foo"], required=True)])
+    result = runner.invoke(cli, auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo'." in result.output
+
+
+def test_invalid_value_names_the_auto_envvar_prefix(runner):
+    """A bad value read through ``auto_envvar_prefix`` names the variable too."""
+    option = click.Option(["--foo"], show_envvar=True, type=int)
+    result = runner.invoke(
+        click.Command("cli", params=[option]),
+        env={"MYAPP_FOO": "abc"},
+        auto_envvar_prefix="MYAPP",
+    )
+    assert result.exit_code == 2
+    assert "Error: Invalid value for '--foo' (env var: 'MYAPP_FOO')" in result.output
+
 
 @pytest.mark.parametrize(
     ("envvar", "expected"),

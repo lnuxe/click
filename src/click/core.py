@@ -3403,13 +3403,46 @@ class Option(Parameter):
 
     def get_error_hint(self, ctx: Context | None) -> str:
         result = super().get_error_hint(ctx)
-        if self.show_envvar and self.envvar:
-            envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar
+        envvars = self._get_envvar_names(ctx)
+
+        if envvars:
             # An environment variable is allowed to feature a space or a comma on all
             # platforms, hence the quotes around each.
             var_str = ", ".join(f"'{var}'" for var in envvars)
             result += f" (env var: {var_str})"
+
         return result
+
+    def _get_envvar_names(self, ctx: Context | None) -> tuple[str, ...]:
+        """The environment variables this option reports, for help and for errors.
+
+        An option that only reads :attr:`Context.auto_envvar_prefix` names the
+        variable exactly as :meth:`resolve_envvar_value` does, so the derived name
+        has to be reported too, not just :attr:`envvar`.
+
+        :meta private:
+        """
+        if not self.show_envvar:
+            return ()
+
+        envvar = self.envvar
+
+        if (
+            not envvar
+            and ctx is not None
+            and self.allow_from_autoenv
+            and ctx.auto_envvar_prefix is not None
+            and self.name
+        ):
+            envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+
+        if not envvar:
+            return ()
+
+        if isinstance(envvar, str):
+            return (envvar,)
+
+        return tuple(str(var) for var in envvar)
 
     def _check_name_is_normalized(self, name: str, decls: cabc.Sequence[str]) -> None:
         """Warn about an explicit name Click 9.0 will spell differently.
@@ -3599,21 +3632,10 @@ class Option(Parameter):
     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:
         extra: types.OptionHelpExtra = {}
 
-        if self.show_envvar:
-            envvar = self.envvar
+        envvars = self._get_envvar_names(ctx)
 
-            if not envvar and (
-                self.allow_from_autoenv
-                and ctx.auto_envvar_prefix is not None
-                and self.name
-            ):
-                envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
-
-            if envvar:
-                if isinstance(envvar, str):
-                    extra["envvars"] = (envvar,)
-                else:
-                    extra["envvars"] = tuple(str(d) for d in envvar)
+        if envvars:
+            extra["envvars"] = envvars
 
         # Temporarily enable resilient parsing to avoid type casting
         # failing for the default. Might be possible to extend this to

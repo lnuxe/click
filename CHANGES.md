@@ -2,6 +2,10 @@
 
 Unreleased
 
+- An option that reads its value from {attr}`Context.auto_envvar_prefix` names the
+  derived variable in its error hint, as it already did in the help page. An
+  omitted `--foo` now reports `(env var: 'MYAPP_FOO')` instead of nothing.
+  {issue}`3914`
 - Drop support for Python 3.10. {pr}`3920` {pr}`3921`
 - A parameter name that is not a valid Python identifier, or that is a Python
   keyword, is deprecated and raises `TypeError` in Click 9.0. {pr}`3866`
